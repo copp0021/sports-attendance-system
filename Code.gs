@@ -183,3 +183,34 @@ function updateAttendance(token, id, status) {
     return { ok: true };
   });
 }
+
+function doPost(e) {
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const action = req.action;
+    const args = Array.isArray(req.args) ? req.args : [];
+    const allowed = {
+      getConfig: getConfig,
+      ping: ping,
+      register: register,
+      adminLogin: adminLogin,
+      adminLogout: adminLogout,
+      getDashboard: getDashboard,
+      updateAttendance: updateAttendance
+    };
+
+    if (!allowed[action]) {
+      return jsonOut_({ ok: false, error: 'Invalid action' });
+    }
+
+    const result = allowed[action].apply(null, args);
+    return jsonOut_({ ok: true, data: result });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err && err.message ? err.message : String(err) });
+  }
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
